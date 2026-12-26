@@ -1,0 +1,1 @@
+Los presets de fábrica van incluidos en Source/Presets/Presets.h; los propios se guardan en %APPDATA%.
