@@ -37,11 +37,12 @@ Panel::Panel(JustoProcessor& pr) : p(pr) {
             p.set("mode", (float) i); });
         button(quals[i], {72, 751 + i * 46, 170, 44}, [this, i] { p.set("quality", (float) i); });
     }
+    const SafePointer<Panel> safe(this); // MSVC: no crearlo dentro de la lambda anidada
     button(save, {840, 24, 76, 62}, [this] { savePreset(false); });
-    button(load, {950, 24, 76, 62}, [this] {
+    button(load, {950, 24, 76, 62}, [this, safe] {
         chooser = std::make_unique<FileChooser>("Cargar preset", jl::userDir(), "*.justol");
         chooser->launchAsync(FileBrowserComponent::openMode | FileBrowserComponent::canSelectFiles,
-            [safe = SafePointer<Panel>(this)](const FileChooser& c) {
+            [safe](const FileChooser& c) {
                 if (safe == nullptr) return;
                 if (auto x = parseXML(c.getResult())) {
                     safe->p.restore(ValueTree::fromXml(*x));
@@ -49,11 +50,11 @@ Panel::Panel(JustoProcessor& pr) : p(pr) {
                     safe->refreshPresets();
                 } });
     });
-    button(del, {1062, 24, 76, 62}, [this] {
+    button(del, {1062, 24, 76, 62}, [this, safe] {
         auto f = jl::userDir().getChildFile(p.presetName + ".justol");
         if (! f.existsAsFile()) return; // los de fabrica estan protegidos
         AlertWindow::showOkCancelBox(MessageBoxIconType::WarningIcon, "Eliminar preset", p.presetName, "Eliminar", "Cancelar", this,
-            ModalCallbackFunction::create([safe = SafePointer<Panel>(this), f](int ok) {
+            ModalCallbackFunction::create([safe, f](int ok) {
                 if (ok == 0 || safe == nullptr) return;
                 f.deleteFile(); safe->p.applyFactory(0); safe->refreshPresets(); }));
     });
